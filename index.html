@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Hong Kong and Macau, Feb 17–21, 2027</title>
+<style>
+:root{--bg:#f3f7f6;--card:#fff;--ink:#12302f;--mute:#566d6b;--line:#cfdedb;--c:#c8102e}
+@media(prefers-color-scheme:dark){:root{--bg:#0d1b1b;--card:#142626;--ink:#e8f2f0;--mute:#9bb5b2;--line:#2a4341}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif}
+main,header,nav div{max-width:640px;margin:auto;padding:0 16px}
+h1{font-size:1.9rem;line-height:1.1;margin:24px auto 4px}
+header p{margin:0 0 12px;color:var(--mute)}
+nav{position:sticky;top:0;background:var(--bg);border-bottom:1px solid var(--line);z-index:1}
+nav div{display:flex;gap:6px;padding-block:8px}
+button{flex:1;font:inherit;padding:8px 0;border:2px solid var(--c);border-radius:10px;background:none;color:var(--ink);cursor:pointer}
+button b{display:block}
+button[aria-pressed=true]{background:var(--c);color:#fff}
+h2{font-size:1.25rem;margin:20px 0 12px}
+.alert{border:2px solid #d97a00;border-radius:10px;padding:12px;background:var(--card)}
+ol{list-style:none;margin:0;padding:0}
+li{position:relative;margin-left:8px;padding:0 0 14px 24px;border-left:4px solid var(--c)}
+li::before{content:"";position:absolute;left:-10px;top:4px;width:10px;height:10px;border-radius:50%;background:var(--card);border:3px solid var(--c)}
+li.move{border-left-style:dotted}
+li.now::before{background:var(--c);box-shadow:0 0 0 5px color-mix(in srgb,var(--c) 30%,transparent)}
+li.past{opacity:.55}
+time{color:var(--mute);font-size:.9rem}
+li strong{display:block}
+a{color:inherit}
+li a{font-size:.9rem}
+footer{margin:16px 0 40px;color:var(--mute);font-size:.9rem}
+#count{font-size:1.6rem;font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums}
+</style>
+</head>
+<body>
+<header><h1>Hong Kong and Macau</h1><p>Feb 17–21, 2027. 6 adults, 2 seniors, 1 child (8). Base: Dragon Hostel, 83 Argyle St, Mong Kok.</p><p id="count" role="timer"></p></header>
+<nav aria-label="Days"><div id="tabs"></div></nav>
+<main><h2 id="title"></h2><div id="note"></div><ol id="list"></ol>
+<footer>All times are local. Manila, Hong Kong and Macau share the same time zone.</footer></main>
+<script src="data.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const hk=new Date(Date.now()+8*36e5).toISOString(); // UTC+8
+const today=hk.slice(0,10), now=hk.slice(11,16);
+const to24=t=>{let[,h,m,p]=t.match(/(\d+):(\d+) (AM|PM)/);return String(h%12+(p=="PM"?12:0)).padStart(2,"0")+":"+m};
+function show(i){
+  const d=DAYS[i];
+  [...$("tabs").children].forEach((b,j)=>b.setAttribute("aria-pressed",i==j));
+  document.documentElement.style.setProperty("--c",d.color);
+  $("title").textContent=d.title;
+  $("note").innerHTML=d.note?`<p class="alert">${d.note}</p>`:"";
+  $("list").innerHTML=d.stops.map(([time,place])=>{
+    const[a,b=a]=time.split(" - ");
+    const cls=[place.includes("→")?"move":"",
+      d.date<today||(d.date==today&&to24(b)<=now)?"past":"",
+      d.date==today&&to24(a)<=now&&now<to24(b)?"now":""].join(" ");
+    const dest=place.split("→").pop().trim();
+    const q=encodeURIComponent(dest+(i==4?", Macau":i==0&&dest.includes("NAIA")?", Manila":", Hong Kong"));
+    return `<li class="${cls}"><time>${a==b?a:a+" to "+b}</time><strong>${place}</strong>${a==b?"":`<a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${q}">Open map</a>`}</li>`;
+  }).join("");
+  history.replaceState(null,"","#day"+(i+1));
+}
+DAYS.forEach((d,i)=>{
+  const b=document.createElement("button");
+  b.innerHTML=`<b>${d.tab}</b><small>Feb ${17+i}</small>`;
+  b.onclick=()=>{show(i);scrollTo(0,0)};
+  $("tabs").append(b);
+});
+const t=DAYS.findIndex(d=>d.date==today), h=+location.hash.slice(4)-1;
+show(DAYS[h]?h:Math.max(t,0));
+const START=Date.parse("2027-02-17T14:30:00+08:00"), END=Date.parse("2027-02-21T22:25:00+08:00");
+function tick(){
+  const s=Math.floor((START-Date.now())/1000);
+  $("count").textContent=s>0
+    ?`${Math.floor(s/86400)}d ${Math.floor(s/3600)%24}h ${Math.floor(s/60)%60}m ${s%60}s to go`
+    :Date.now()<END?"The trip is on!":"Trip complete";
+}
+tick();setInterval(tick,1000);
+</script>
+</body>
+</html>
